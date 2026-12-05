@@ -15,14 +15,22 @@ the root locally. You can compare that root with the file here for the same day.
 
 ## Formats
 
-- **Leaf data:** `SHA-256("veskyra-sign leaf v1\n" + envelope id + "\n" + final digest + "\n" + chain head + "\n" + seal time)`, hex.
-- **Tree:** RFC 6962 hashing. A leaf is `SHA-256(0x00 || data)` and a node is `SHA-256(0x01 || left || right)`.
-- **Root file:** `{ "v": 1, "day": "YYYY-MM-DD", "treeSize": n, "root": "<hex>", "hash": "RFC 6962, SHA-256" }`.
+- **Leaf data:** `SHA-384("veskyra-sign leaf v3\n" + envelope id + "\n" + final digest + "\n" + chain head + "\n" + seal time)`, hex.
+- **Tree:** RFC 6962 hashing on SHA-384. A leaf is `SHA-384(0x00 || data)` and a node is `SHA-384(0x01 || left || right)`.
+- **Root file:** `{ "v": 2, "day": "YYYY-MM-DD", "treeSize": n, "root": "<hex>", "hash": "RFC 6962, SHA-384" }`.
 
-## Seal certificate
+Roots up to and including 2026-12-05 are `"v": 1` (SHA-256) and empty: nothing was sealed before Veskyra Sign moved
+to the CNSA 2.0 algorithms. They stay, because this history is append-only.
 
-Veskyra Sign seals with its own certificate: ECDSA P-256, extended key usage id-kp-documentSigning. It isn't on
-Adobe's trusted list, so Acrobat may show the seal's validity as "unknown". That doesn't affect the signature's legal
-effect. The production certificate is [`seal-cert.pem`](seal-cert.pem).
+## Seal certificates
+
+Veskyra Sign seals with two keys of its own, both with extended key usage id-kp-documentSigning:
+
+- **ECDSA P-384 with SHA-384**, the PDF signature that PDF readers check: [`seal-cert.pem`](seal-cert.pem).
+- **ML-DSA-87**, a post-quantum countersignature over that signature, carried as an unsigned attribute that PDF
+  readers ignore and https://sign.veskyra.com/verify checks: [`seal-cert-mldsa.pem`](seal-cert-mldsa.pem) (RFC 9881).
+
+Neither is on Adobe's trusted list, so Acrobat may show the seal's validity as "unknown". That doesn't affect the
+signature's legal effect.
 
 Design: `Veskyra/veskyra-sign` `docs/crypto-design.md`, section 7.
